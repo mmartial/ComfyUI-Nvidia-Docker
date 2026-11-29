@@ -451,13 +451,17 @@ UPDATE_UV=${UPDATE_UV:-"true"}
 UPDATE_UV=`lc "${UPDATE_UV}"`
 check_valid_value "UPDATE_UV" "${UPDATE_UV}" "true false"
 if [ "A${USE_UV}" == "Atrue" ]; then
+  export PATH="/home/comfy/.local/bin/:$PATH"
   if [ "A${UPDATE_UV}" == "Atrue" ]; then
     echo "== Updating uv"
     curl -LsSf https://astral.sh/uv/install.sh | sh
-  else
+  elif command -v uv &> /dev/null; then
     echo "== Using existing uv installation"
+  else
+    # uv lives in the container's /home/comfy, so a newly created container does not have it yet
+    echo "== UPDATE_UV is false but uv is not installed (new container?): Warning: installing uv anyway"
+    curl -LsSf https://astral.sh/uv/install.sh | sh
   fi
-  export PATH="/home/comfy/.local/bin/:$PATH"
 
   # Check that uv is properly installed and available, and that python3 is available as well
   if ! command -v uv &> /dev/null; then

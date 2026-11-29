@@ -124,6 +124,7 @@ If this version is incompatible with your container runtime, please see the list
 | ubuntu24_cuda13.2-latest | | linux/amd64 | |
 | ubuntu24_cuda13.3-latest | | linux/amd64 | |
 | ubuntu24_cuda13.4-latest | | linux/amd64 | |
+| ubuntu24_cuda13.5-latest | | linux/amd64 | |
 | ubuntu26_cuda13.3-latest | | linux/amd64 | [TEMPORARILY NOT BUILT](https://github.com/mmartial/ComfyUI-Nvidia-Docker/issues/146) -- Ubuntu 26 base image |
 | ubuntu26_cuda13.4-latest | | linux/amd64 | [TEMPORARILY NOT BUILT](https://github.com/mmartial/ComfyUI-Nvidia-Docker/issues/146) |
 | ubuntu24_cuda13.1-dgx-latest | | linux/arm64 | DGX build, recommended for `onnxruntime` support |
@@ -652,7 +653,7 @@ We will attempt to set it to the value of the `USE_UV` environment variable. Sim
 It is currently not set to `true` by default.
 It is recommended to set `USE_UV=true` as it make the container start faster and allow for a simpler nodes installation process.
 
-There is also a `UPDATE_UV` variable that can be set to `false` (its default when not set is `true`) to disable `uv` updating itself. This was added to support [Reddit: [Guide] How to securely run ComfyUI on Windows (Docker>WSL2) [RTX 3090, logic can be applied to other hardware]](https://www.reddit.com/r/StableDiffusion/comments/1tq46q0/guide_how_to_securely_run_comfyui_on_windows/).
+There is also a `UPDATE_UV` variable that can be set to `false` (its default when not set is `true`) to disable `uv` updating itself. Because `uv` is installed at runtime in the container's `/home/comfy/.local/bin` (which is not persisted), a newly created container (first run, image update, or `docker compose up` after a configuration change) will not have `uv` yet: in that case, it is installed even when `UPDATE_UV=false`, and only later restarts of that same container will skip the update. This was added to support [Reddit: [Guide] How to securely run ComfyUI on Windows (Docker>WSL2) [RTX 3090, logic can be applied to other hardware]](https://www.reddit.com/r/StableDiffusion/comments/1tq46q0/guide_how_to_securely_run_comfyui_on_windows/).
 
 ### 5.4.2. WANTED_UID and WANTED_GID
 
@@ -1104,6 +1105,7 @@ For additional details, see [Issue 132](https://github.com/mmartial/ComfyUI-Nvid
 
 # 7. Changelog
 
+- 20261129: Fix for [Issue 148](https://github.com/mmartial/ComfyUI-Nvidia-Docker/issues/148) + added CUDA 13.5 build
 - 20261018: `nvidia-smi` output format update
 - 20261010: Newer version of ComfyUI Manager supports `personal_cloud`, do not enable `USE_SOCAT` by default anymore + Fix `userscripts_dir`'s SageAttention2+3 with PyTorch 2.14
 - 20260914: fix for [Issue 143](https://github.com/mmartial/ComfyUI-Nvidia-Docker/issues/143)
