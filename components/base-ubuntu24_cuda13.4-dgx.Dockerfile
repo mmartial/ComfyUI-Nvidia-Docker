@@ -1,4 +1,4 @@
-FROM nvidia/cuda:13.4.2-cudnn-devel-ubuntu24.04
+FROM nvidia/cuda:13.4.3-cudnn-devel-ubuntu24.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -13,6 +13,6 @@ RUN if [ "A${BUILD_APT_PROXY:-}" != "A" ]; then \
     && rm -rf /var/lib/apt/lists/* \
     && apt-get clean
 
-ARG BASE_DOCKER_FROM=nvidia/cuda:13.3.1-cudnn-devel-ubuntu26.04
+ARG BASE_DOCKER_FROM=nvidia/cuda:13.4.3-cudnn-devel-ubuntu24.04
 
 ENV TORCH_CUDA_ARCH_LIST=12.1a
