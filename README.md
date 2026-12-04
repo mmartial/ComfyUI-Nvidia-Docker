@@ -47,7 +47,7 @@ When using GTX 10xx GPUs:
 
 <h2>About "latest" tag</h2>
 
-`latest` now points to the `ubuntu24_cuda12.6.3` tag (as announced in the `20250320` release)
+The tag table below shows which Ubuntu and CUDA build `latest` points to.
 
 Some installed `custom_nodes` might need to be fixed (`Try Fix`) for `Import Failed` nodes in `ComfyUI-Manager`.
 This manual step is only needed once per the `latest` tag update to a different Ubuntu+CUDA version.
