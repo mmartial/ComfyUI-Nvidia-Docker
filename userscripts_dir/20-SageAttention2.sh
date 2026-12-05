@@ -99,14 +99,29 @@ mkdir -p ${BUILD_BASE}
 if [ ! -d ${BUILD_BASE} ]; then error_exit "${BUILD_BASE} not found"; fi
 cd ${BUILD_BASE}
 
-if pip3 show torch &>/dev/null; then
-  torch_version=$(pip3 show torch | grep Version | awk '{print $2}' | cut -d'.' -f1-2)
+if torch_info=$(pip3 show torch); then
+  torch_release=$(awk '$1 == "Version:" {print $2; exit}' <<< "$torch_info")
 else
   error_exit "torch not installed, canceling run"
 fi
 
-if [ -z "$torch_version" ]; then error_exit "error getting torch version, canceling run"; fi
-td="Torch_${torch_version}"
+# SageAttention also uses packaging to parse Python package versions.
+torch_version=$(python3 - "$torch_release" <<'PY'
+import sys
+from packaging.version import InvalidVersion, Version
+
+try:
+    release = Version(sys.argv[1]).release
+    if len(release) >= 2:
+        print(f"{release[0]}.{release[1]}")
+except InvalidVersion:
+    pass
+PY
+)
+if [ -z "$torch_version" ]; then
+  echo "WARNING: Cannot determine PyTorch major.minor from '$torch_release'. Skipping the C++20 patch." >&2
+fi
+td="Torch_${torch_version:-unknown}"
 if [ ! -d $td ]; then mkdir $td; fi
 cd $td
 
@@ -172,9 +187,24 @@ else
 fi
 
 # For PyTorch 2.14 we must make a few changes as seen in https://github.com/thu-ml/SageAttention/issues/400
-if [ "$torch_version" == "2.14" ]; then
-  echo "== PyTorch 2.14 detected, applying patch to setup.py to use C++20 instead of C++17"
-  python3 -c 'import pathlib; pathlib.Path("'$tdd'/setup.py").write_text(pathlib.Path("'$tdd'/setup.py").read_text().replace("-std=c++17", "-std=c++20"))'
+# PyTorch 2.14 and later require C++20 (thu-ml/SageAttention#400).
+if [[ -n "$torch_version" ]]; then
+  torch_major=${torch_version%%.*}
+  torch_minor=${torch_version#*.}
+  if (( 10#$torch_major > 2 || (10#$torch_major == 2 && 10#$torch_minor >= 14) )); then
+    python3 - <<'PY'
+from pathlib import Path
+
+setup = Path("setup.py")
+source = setup.read_text()
+updated = source
+for quote in ('"', "'"):
+    updated = updated.replace(f"{quote}-std=c++17{quote}", f"{quote}-std=c++20{quote}")
+if updated != source:
+    setup.write_text(updated)
+    print("Updated SageAttention's explicit C++17 flags to C++20")
+PY
+  fi
 fi
 
 CMD="EXT_PARALLEL=$ext_parallel NVCC_APPEND_FLAGS=\"--threads $num_threads\" MAX_JOBS=$numproc ${PIP3_CMD} ${PIP3_XTRA} . --no-build-isolation"
